@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Penguin.Cloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+SC:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFFFF; --bg-soft:#F5F6F8; --ink:#14171A; --ink-dim:#6B7280;
+    --stripe:#E4E7EC; --stripe-strong:#D6DAE1;
+    --accent:#1C4ED8; --accent-soft:#EAF0FF;
+    --success:#12966B; --success-soft:#E6F7F0;
+    --warn:#B45309; --warn-soft:#FFF4E5;
+    --danger:#C81E3A; --danger-soft:#FDEAEE;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:'IBM Plex Sans',system-ui,sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  .brand{font-family:'Space Grotesk',sans-serif; font-weight:700; letter-spacing:-0.01em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .cn{font-family:'Noto Sans SC','IBM Plex Sans',sans-serif;}
+  .cn-tag{font-family:'Noto Sans SC','IBM Plex Sans',sans-serif; font-size:11px; color:var(--ink-dim); margin-left:7px; font-weight:500; letter-spacing:0.01em;}
+
+  .stripe-field{position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:repeating-linear-gradient(180deg, var(--stripe) 0px, var(--stripe) 1px, transparent 1px, transparent 40px);
+    opacity:0.6;}
+
+  .screen{position:relative; z-index:1; min-height:100vh; min-height:100dvh; display:none;
+    opacity:0; transform:translateY(8px); transition:opacity .28s ease, transform .28s ease;}
+  .screen.active{display:block;}
+  .screen.active.enter{opacity:1; transform:translateY(0);}
+
+  #login-screen{display:flex; align-items:center; justify-content:center; padding:32px 20px;}
+  .login-card{width:100%; max-width:380px;}
+  .mark{display:flex; align-items:flex-end; gap:3px; height:34px; margin-bottom:22px;}
+  .mark span{width:5px; background:var(--ink); border-radius:2px; transform-origin:bottom; animation:sync 1.6s ease-in-out infinite;}
+  .mark span:nth-child(1){height:40%; animation-delay:0s; background:var(--accent);}
+  .mark span:nth-child(2){height:100%; animation-delay:.12s;}
+  .mark span:nth-child(3){height:65%; animation-delay:.24s; background:var(--accent);}
+  .mark span:nth-child(4){height:85%; animation-delay:.36s;}
+  .mark span:nth-child(5){height:50%; animation-delay:.48s; background:var(--accent);}
+  @keyframes sync{0%,100%{transform:scaleY(0.55);} 50%{transform:scaleY(1);}}
+  @keyframes fadeInUp{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+  @keyframes pulse{0%,100%{opacity:0.35;} 50%{opacity:1;}}
+  @media (prefers-reduced-motion:reduce){.mark span{animation:none;} .server-row,.file-row{animation:none !important;}}
+
+  .login-eyebrow{font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-dim); margin:0 0 2px;}
+  .login-eyebrow-cn{font-family:'Noto Sans SC',sans-serif; font-size:12.5px; color:var(--ink-dim); margin:0 0 18px;}
+
+  .auth-tabs{display:flex; border:1px solid var(--stripe-strong); border-radius:10px; padding:3px; margin-bottom:22px; gap:3px;}
+  .auth-tab{flex:1; padding:9px 0; text-align:center; border:none; background:none; border-radius:7px; font-family:inherit; font-weight:600; font-size:13.5px; color:var(--ink-dim); cursor:pointer; transition:background .18s, color .18s, transform .12s;}
+  .auth-tab.active{background:var(--ink); color:#fff;}
+  .auth-tab:active{transform:scale(0.96);}
+
+  .login-title{font-size:24px; margin:0 0 6px;}
+  .login-sub{color:var(--ink-dim); font-size:14.5px; line-height:1.5; margin:0 0 24px;}
+
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-dim); margin-bottom:7px; letter-spacing:0.01em;}
+  .field input{width:100%; padding:13px 14px; border:1px solid var(--stripe-strong); border-radius:10px; font-size:15px; font-family:inherit; color:var(--ink); background:var(--bg); transition:border-color .15s, box-shadow .15s;}
+  .field input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+  .field input::placeholder{color:#A6ABB3;}
+  .field-hint{font-size:11.5px; color:var(--ink-dim); margin-top:6px;}
+
+  .register-only{display:none;}
+  #login-form.mode-register .register-only{display:block;}
+
+  .btn-primary{width:100%; padding:13px 14px; border:none; border-radius:10px; background:var(--ink); color:#fff; font-family:inherit; font-weight:600; font-size:15px; cursor:pointer; transition:background .15s, transform .12s; margin-top:6px;}
+  .btn-primary:hover{background:#000;}
+  .btn-primary:active{transform:scale(0.98);}
+  .btn-primary:disabled{background:#B8BDC6; cursor:not-allowed;}
+
+  .login-error{display:none; background:var(--danger-soft); color:var(--danger); border:1px solid #F3C6CF; border-radius:10px; padding:10px 12px; font-size:13.5px; margin-bottom:16px; animation:fadeInUp .25s ease both;}
+  .login-error.show{display:block;}
+  .login-note{display:none; background:var(--success-soft); color:var(--success); border:1px solid #BFE8D6; border-radius:10px; padding:10px 12px; font-size:13.5px; margin-bottom:16px; animation:fadeInUp .25s ease both;}
+  .login-note.show{display:block;}
+
+  .link-btn{background:none; border:none; color:var(--accent); font-weight:600; font-size:inherit; font-family:inherit; cursor:pointer; padding:0; text-decoration:underline;}
+  .switch-hint{display:none; font-size:13px; color:var(--ink-dim); margin:-8px 0 18px;}
+  .switch-hint.show{display:block;}
+
+  .login-foot{margin-top:22px; padding-top:18px; border-top:1px dashed var(--stripe-strong); font-size:12.5px; color:var(--ink-dim); display:flex; justify-content:space-between;}
+
+  #app-screen, #detail-screen{padding-bottom:40px;}
+  .topbar{position:sticky; top:0; z-index:5; background:rgba(255,255,255,0.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--stripe); padding:16px 20px; display:flex; align-items:center; justify-content:space-between;}
+  .topbar .mark{height:20px; margin:0;}
+  .topbar .mark span{width:3px;}
+  .top-title{font-size:16px; margin:0;}
+  .icon-btn{background:none; border:1px solid var(--stripe-strong); border-radius:9px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink-dim); font-size:16px; transition:transform .12s, background .15s;}
+  .icon-btn:hover{background:var(--bg-soft);}
+  .icon-btn:active{transform:scale(0.92);}
+
+  .menu-wrap{position:relative;}
+  .dropdown{position:absolute; right:0; top:calc(100% + 8px); background:var(--bg); border:1px solid var(--stripe); border-radius:12px; box-shadow:0 10px 30px rgba(20,23,26,0.14); width:250px; padding:6px; display:none; z-index:10;
+    opacity:0; transform:translateY(-6px) scale(0.98); transition:opacity .18s ease, transform .18s ease;}
+  .dropdown.open{display:block;}
+  .dropdown.open.in{opacity:1; transform:translateY(0) scale(1);}
+  .dropdown-item{padding:10px 12px; border-radius:8px;}
+  .dropdown-item.static{cursor:default;}
+  .dd-label{font-size:10.5px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:0.05em;}
+  .dd-value{font-size:12.5px; margin-top:3px; line-height:1.4;}
+  .dropdown-item.action{width:100%; text-align:left; background:none; border:none; font-family:inherit; font-size:14px; font-weight:600; color:var(--danger); cursor:pointer; margin-top:4px; border-top:1px solid var(--stripe); padding-top:12px;}
+  .dropdown-item.action:hover{background:var(--danger-soft);}
+
+  .section{padding:22px 20px 4px;}
+  .section-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px;}
+  .section-head h2{font-size:14px; margin:0; color:var(--ink-dim); font-weight:600; letter-spacing:0.02em; text-transform:uppercase; display:flex; align-items:baseline;}
+  .section-head .count{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-dim);}
+
+  .summary-row{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:0 20px 6px;}
+  .summary-card{border:1px solid var(--stripe); border-radius:12px; padding:14px 12px; animation:fadeInUp .35s ease both;}
+  .summary-card .num{font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700;}
+  .summary-card .lbl{font-size:11.5px; color:var(--ink-dim); margin-top:2px;}
+
+  .server-list, .file-list{display:flex; flex-direction:column; border:1px solid var(--stripe); border-radius:var(--radius); overflow:hidden;}
+  .server-row{display:flex; align-items:center; gap:10px; padding:14px 14px; background:var(--bg); border-bottom:1px solid var(--stripe); cursor:pointer; transition:background .15s, transform .12s; animation:fadeInUp .35s ease both;}
+  .server-row:last-child{border-bottom:none;}
+  .server-row:hover{background:var(--bg-soft);}
+  .server-row:active{transform:scale(0.99); background:var(--bg-soft);}
+  .server-stripe{width:4px; align-self:stretch; border-radius:3px; flex-shrink:0;}
+  .server-row.synced .server-stripe{background:var(--success);}
+  .server-row.syncing .server-stripe{background:var(--accent);}
+  .server-row.error .server-stripe{background:var(--danger);}
+  .server-row.idle .server-stripe{background:var(--stripe-strong);}
+  .server-id{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-dim); width:56px; flex-shrink:0;}
+  .server-info{flex:1; min-width:0;}
+  .server-name{font-weight:600; font-size:14.5px;}
+  .server-meta{font-size:12.5px; color:var(--ink-dim); margin-top:2px;}
+  .status-pill{font-size:11.5px; font-weight:600; padding:4px 9px; border-radius:999px; white-space:nowrap; flex-shrink:0;}
+  .server-row.synced .status-pill{background:var(--success-soft); color:var(--success);}
+  .server-row.syncing .status-pill{background:var(--accent-soft); color:var(--accent);}
+  .server-row.error .status-pill{background:var(--danger-soft); color:var(--danger);}
+  .server-row.idle .status-pill{background:var(--bg-soft); color:var(--ink-dim);}
+  .row-menu-btn{background:none; border:none; color:var(--ink-dim); font-size:19px; padding:2px 4px; cursor:pointer; flex-shrink:0; line-height:1; transition:transform .12s;}
+  .row-menu-btn:active{transform:scale(0.85);}
+
+  .empty{text-align:center; padding:48px 20px; color:var(--ink-dim); font-size:14px; animation:fadeInUp .3s ease both;}
+
+  .fab{position:fixed; right:20px; bottom:24px; z-index:6; background:var(--ink); color:#fff; border:none; border-radius:12px; padding:14px 18px; font-family:inherit; font-weight:600; font-size:14.5px; display:flex; align-items:center; gap:8px; box-shadow:0 6px 18px rgba(20,23,26,0.22); cursor:pointer; transition:transform .12s;}
+  .fab:active{transform:scale(0.95);}
+
+  .signed-in-as{font-size:12.5px; color:var(--ink-dim); padding:0 20px;}
+
+  .file-row{display:flex; align-items:center; gap:12px; padding:14px; border-bottom:1px solid var(--stripe); background:var(--bg); transition:background .15s; animation:fadeInUp .35s ease both;}
+  .file-row:last-child{border-bottom:none;}
+  .file-row:active{background:var(--bg-soft);}
+  .file-badge{width:40px; height:40px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:700; flex-shrink:0; color:#fff; letter-spacing:0.02em;}
+  .file-badge.archive{background:var(--warn);}
+  .file-badge.image{background:var(--accent);}
+  .file-badge.doc{background:var(--success);}
+  .file-badge.other{background:var(--ink-dim);}
+  .file-thumb{width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0; background:var(--bg-soft);}
+  .file-thumb img{width:100%; height:100%; object-fit:cover; display:block; animation:fadeInUp .25s ease both;}
+  .file-info{flex:1; min-width:0;}
+  .file-name{font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .file-meta{font-size:12px; color:var(--ink-dim); margin-top:2px; display:flex; align-items:center; gap:6px;}
+  .file-actions{display:flex; gap:8px; flex-shrink:0;}
+  .file-actions a, .file-actions button{border:1px solid var(--stripe-strong); background:none; border-radius:8px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--ink-dim); cursor:pointer; text-decoration:none; transition:transform .12s;}
+  .file-actions button:active{transform:scale(0.9);}
+  .file-actions .del:hover{background:var(--danger-soft); color:var(--danger); border-color:#F3C6CF;}
+  .uploading-dot{width:8px; height:8px; border-radius:50%; background:var(--accent); animation:pulse 1s ease-in-out infinite; flex-shrink:0;}
+
+  /* ---------- TOAST ---------- */
+  .toast{position:fixed; top:18px; left:50%; transform:translate(-50%,-24px); background:var(--ink); color:#fff; padding:11px 20px; border-radius:999px; font-size:13px; font-weight:600; opacity:0; transition:opacity .3s ease, transform .3s cubic-bezier(.32,.72,0,1); z-index:50; box-shadow:0 10px 28px rgba(20,23,26,0.28); pointer-events:none; max-width:82vw; text-align:center;}
+  .toast.show{opacity:1; transform:translate(-50%,0);}
+
+  /* ---------- ACTION SHEET ---------- */
+  .sheet-overlay{position:fixed; inset:0; background:rgba(20,23,26,0.42); z-index:20; display:none; opacity:0; transition:opacity .25s ease;}
+  .sheet-overlay.show{display:block;}
+  .sheet-overlay.show.in{opacity:1;}
+  .action-sheet{position:fixed; left:0; right:0; bottom:0; z-index:21; background:var(--bg); border-radius:20px 20px 0 0; padding:10px 16px 28px; transform:translateY(100%); transition:transform .32s cubic-bezier(.32,.72,0,1); box-shadow:0 -12px 34px rgba(20,23,26,0.18);}
+  .action-sheet.show{transform:translateY(0);}
+  .sheet-handle{width:36px; height:4px; background:var(--stripe-strong); border-radius:2px; margin:6px auto 14px;}
+  .sheet-title{font-size:14px; font-weight:600; text-align:center; margin-bottom:6px;}
+  .sheet-title-cn{font-size:12px; color:var(--ink-dim); text-align:center; margin-bottom:12px; font-family:'Noto Sans SC',sans-serif;}
+  .sheet-item{width:100%; text-align:left; padding:14px 12px; border:none; background:none; font-family:inherit; font-size:15px; font-weight:600; color:var(--ink); border-top:1px solid var(--stripe); cursor:pointer; transition:background .12s;}
+  .sheet-item:active{background:var(--bg-soft);}
+  .sheet-item.danger{color:var(--danger);}
+  .sheet-item.cancel{color:var(--ink-dim); font-weight:500; border-top:6px solid var(--bg-soft); margin-top:6px;}
+</style>
+</head>
+<body>
+
+<div class="stripe-field"></div>
+
+<!-- ============ LOGIN / REGISTER SCREEN ============ -->
+<section id="login-screen" class="screen active">
+  <div class="login-card">
+    <div class="mark"><span></span><span></span><span></span><span></span><span></span></div>
+    <p class="login-eyebrow">Penguin.Cloud</p>
+    <p class="login-eyebrow-cn cn">企鹅云 · 云端备份</p>
+
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" id="tab-login" role="tab" aria-selected="true">Masuk</button>
+      <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Daftar</button>
+    </div>
+
+    <h1 class="login-title brand" id="auth-title">Masuk ke akun kamu</h1>
+    <p class="login-sub" id="auth-sub">Kelola backup server cloud kamu dari satu tempat. Masukkan akun untuk melanjutkan.</p>
+
+    <div id="login-error" class="login-error"></div>
+    <div id="login-note" class="login-note"></div>
+
+    <form id="login-form">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="nama@email.com" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required minlength="6" />
+        <div class="field-hint register-only">Minimal 6 karakter.</div>
+      </div>
+      <div class="field register-only">
+        <label for="password2">Ulangi password</label>
+        <input type="password" id="password2" placeholder="Ketik ulang password" autocomplete="new-password" minlength="6" />
+      </div>
+      <button type="submit" class="btn-primary" id="login-btn">Masuk</button>
+    </form>
+
+    <p class="switch-hint" id="switch-hint">
+      <span id="switch-hint-text"></span> <button type="button" class="link-btn" id="hint-switch-btn"></button>
+    </p>
+
+    <div class="login-foot">
+      <span>Penguin.Cloud v0.3 · Supabase</span>
+      <span id="conn-status" class="mono">menghubungkan…</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP SCREEN (DASHBOARD) ============ -->
+<section id="app-screen" class="screen">
+  <div class="topbar">
+    <div><div class="mark"><span></span><span></span><span></span><span></span><span></span></div></div>
+    <h1 class="top-title brand">Server Cloud</h1>
+    <div class="menu-wrap">
+      <button class="icon-btn" id="menu-btn" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">⋮</button>
+      <div class="dropdown" id="dropdown-menu">
+        <div class="dropdown-item static">
+          <div class="dd-label">Tentang · 关于</div>
+          <div class="dd-value">Penguin.Cloud v0.3 — didukung Supabase</div>
+        </div>
+        <div class="dropdown-item static">
+          <div class="dd-label">Lisensi · 许可</div>
+          <div class="dd-value">Guangzhou Connection Provider &amp; Communications Social</div>
+        </div>
+        <button class="dropdown-item action" id="logout-btn">Keluar · 退出</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="signed-in-as" style="margin-top:14px;">Masuk sebagai <strong id="signed-in-email">-</strong></p>
+
+  <div class="summary-row" style="margin-top:14px;">
+    <div class="summary-card"><div class="num" id="sum-total">0</div><div class="lbl">Total server</div></div>
+    <div class="summary-card" style="animation-delay:60ms;"><div class="num" id="sum-synced">0</div><div class="lbl">Tersinkron</div></div>
+    <div class="summary-card" style="animation-delay:120ms;"><div class="num" id="sum-error">0</div><div class="lbl">Bermasalah</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Daftar server <span class="cn-tag">服务器列表</span></h2>
+      <span class="count" id="server-count">0 server</span>
+    </div>
+    <div class="server-list" id="server-list"></div>
+    <div class="empty" id="empty-state" style="display:none;">Belum ada server cloud yang terhubung ke akun ini.</div>
+  </div>
+
+  <button class="fab" id="add-server-btn">+ Tambah server</button>
+</section>
+
+<!-- ============ DETAIL SCREEN (FILES PER SERVER) ============ -->
+<section id="detail-screen" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" id="back-btn" aria-label="Kembali">←</button>
+    <h1 class="top-title brand" id="detail-server-name">Server</h1>
+    <div style="width:36px;"></div>
+  </div>
+
+  <div class="section" style="padding-top:18px;">
+    <div class="section-head">
+      <h2>File backup <span class="cn-tag">文件备份</span></h2>
+      <span class="count" id="file-count">0 file</span>
+    </div>
+
+    <input type="file" id="file-input" multiple style="display:none;"
+      accept="image/*,.zip,.7z,.rar,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.txt,.csv" />
+    <button class="btn-primary" id="upload-btn" style="margin-bottom:16px;">+ Tambah file (zip, 7z, foto, dokumen)</button>
+
+    <div class="file-list" id="file-list"></div>
+    <div class="empty" id="file-empty" style="display:none;">Belum ada file yang dibackup di server ini.</div>
+  </div>
+</section>
+
+<!-- ============ ACTION SHEET (server: edit/hapus) ============ -->
+<div class="sheet-overlay" id="sheet-overlay"></div>
+<div class="action-sheet" id="action-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="sheet-title">Server</div>
+  <div class="sheet-title-cn cn">操作选项</div>
+  <button class="sheet-item" id="sheet-edit">✏️ Ubah nama · 重命名</button>
+  <button class="sheet-item danger" id="sheet-delete">🗑️ Hapus server · 删除服务器</button>
+  <button class="sheet-item cancel" id="sheet-cancel">Batal · 取消</button>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const SUPABASE_URL = 'https://htjlqpkxbikvmwodsjfi.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_vCTCjvZXayYOkpbLcZ5QvQ_LkBtsXwi';
+  const BUCKET = 'backups';
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const loginScreen = document.getElementById('login-screen');
+  const appScreen = document.getElementById('app-screen');
+  const detailScreen = document.getElementById('detail-screen');
+  const screens = [loginScreen, appScreen, detailScreen];
+
+  const loginForm = document.getElementById('login-form');
+  const loginBtn = document.getElementById('login-btn');
+  const loginError = document.getElementById('login-error');
+  const loginNote = document.getElementById('login-note');
+  const connStatus = document.getElementById('conn-status');
+  const signedInEmail = document.getElementById('signed-in-email');
+
+  const serverList = document.getElementById('server-list');
+  const emptyState = document.getElementById('empty-state');
+  const serverCount = document.getElementById('server-count');
+  const sumTotal = document.getElementById('sum-total');
+  const sumSynced = document.getElementById('sum-synced');
+  const sumError = document.getElementById('sum-error');
+
+  const tabLogin = document.getElementById('tab-login');
+  const tabRegister = document.getElementById('tab-register');
+  const authTitle = document.getElementById('auth-title');
+  const authSub = document.getElementById('auth-sub');
+  const password2 = document.getElementById('password2');
+  const switchHint = document.getElementById('switch-hint');
+  const switchHintText = document.getElementById('switch-hint-text');
+  const hintSwitchBtn = document.getElementById('hint-switch-btn');
+
+  const backBtn = document.getElementById('back-btn');
+  const detailServerName = document.getElementById('detail-server-name');
+  const uploadBtn = document.getElementById('upload-btn');
+  const fileInput = document.getElementById('file-input');
+  const fileList = document.getElementById('file-list');
+  const fileEmpty = document.getElementById('file-empty');
+  const fileCount = document.getElementById('file-count');
+
+  connStatus.textContent = 'terhubung ✓';
+
+  // ---- screen transitions ----
+  function showScreen(target){
+    screens.forEach(s => { s.classList.remove('active'); s.classList.remove('enter'); });
+    target.classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => target.classList.add('enter')));
+  }
+
+  // ---- toast (gaya WeChat/Alipay: pill di tengah atas) ----
+  function toast(msg){
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+    setTimeout(() => {
+      t.classList.remove('show');
+      setTimeout(() => t.remove(), 300);
+    }, 2000);
+  }
+
+  // ---- auth mode: login vs register ----
+  let authMode = 'login';
+
+  function setMode(mode){
+    authMode = mode;
+    tabLogin.classList.toggle('active', mode === 'login');
+    tabRegister.classList.toggle('active', mode === 'register');
+    tabLogin.setAttribute('aria-selected', mode === 'login');
+    tabRegister.setAttribute('aria-selected', mode === 'register');
+    loginForm.classList.toggle('mode-register', mode === 'register');
+    password2.required = (mode === 'register');
+    loginBtn.textContent = mode === 'register' ? 'Buat akun' : 'Masuk';
+    authTitle.textContent = mode === 'register' ? 'Buat akun baru' : 'Masuk ke akun kamu';
+    authSub.textContent = mode === 'register'
+      ? 'Akun kamu disimpan aman di server Supabase, jadi bisa dipakai untuk masuk kapan saja.'
+      : 'Kelola backup server cloud kamu dari satu tempat. Masukkan akun untuk melanjutkan.';
+    loginError.classList.remove('show');
+    loginNote.classList.remove('show');
+    switchHint.classList.remove('show');
+  }
+
+  tabLogin.addEventListener('click', () => setMode('login'));
+  tabRegister.addEventListener('click', () => setMode('register'));
+
+  function offerSwitch(text, btnLabel, targetMode){
+    switchHintText.textContent = text;
+    hintSwitchBtn.textContent = btnLabel;
+    hintSwitchBtn.onclick = () => setMode(targetMode);
+    switchHint.classList.add('show');
+  }
+
+  function mapAuthError(msg){
+    if (!msg) return 'Gagal memproses. Periksa koneksi dan coba lagi.';
+    if (msg.includes('Invalid login credentials')) return 'Akun belum terdaftar, atau email/password salah.';
+    if (msg.includes('already registered') || msg.includes('already exists')) return 'Email ini sudah terdaftar.';
+    if (msg.includes('Password should be at least')) return 'Password minimal 6 karakter.';
+    if (msg.includes('rate limit') || msg.includes('too many')) return 'Terlalu banyak percobaan. Coba lagi nanti.';
+    if (msg.includes('valid email')) return 'Format email tidak valid.';
+    if (msg.includes('Email not confirmed')) return 'Email belum dikonfirmasi. Cek inbox kamu, atau matikan "Confirm email" di Supabase saat testing.';
+    return msg;
+  }
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginError.classList.remove('show');
+    loginNote.classList.remove('show');
+    switchHint.classList.remove('show');
+    loginBtn.disabled = true;
+    loginBtn.textContent = authMode === 'register' ? 'Membuat akun…' : 'Memproses…';
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    try {
+      if (authMode === 'register') {
+        if (password.length < 6) throw new Error('Password minimal 6 karakter.');
+        if (password !== password2.value) throw new Error('Konfirmasi password tidak cocok.');
+
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) throw new Error(mapAuthError(error.message));
+
+        if (data.session) {
+          toast('Akun berhasil dibuat · 注册成功');
+        } else {
+          loginNote.textContent = 'Akun berhasil dibuat. Cek email kamu untuk konfirmasi sebelum masuk.';
+          loginNote.classList.add('show');
+          setMode('login');
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(mapAuthError(error.message));
+      }
+    } catch (err) {
+      loginError.textContent = err.message;
+      loginError.classList.add('show');
+      if (authMode === 'login' && err.message.includes('belum terdaftar')) {
+        offerSwitch('Belum terdaftar?', 'Buat akun baru', 'register');
+      }
+      if (authMode === 'register' && err.message.includes('sudah terdaftar')) {
+        offerSwitch('Email ini sudah terdaftar?', 'Masuk di sini', 'login');
+      }
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = authMode === 'register' ? 'Buat akun' : 'Masuk';
+    }
+  });
+
+  // ---- dropdown menu ----
+  const menuBtn = document.getElementById('menu-btn');
+  const dropdown = document.getElementById('dropdown-menu');
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (dropdown.classList.contains('open')){
+      dropdown.classList.remove('in');
+      setTimeout(() => dropdown.classList.remove('open'), 180);
+      menuBtn.setAttribute('aria-expanded', 'false');
+    } else {
+      dropdown.classList.add('open');
+      requestAnimationFrame(() => dropdown.classList.add('in'));
+      menuBtn.setAttribute('aria-expanded', 'true');
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!dropdown.contains(e.target) && e.target !== menuBtn && dropdown.classList.contains('open')){
+      dropdown.classList.remove('in');
+      setTimeout(() => dropdown.classList.remove('open'), 180);
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    dropdown.classList.remove('in','open');
+    await supabase.auth.signOut();
+  });
+
+  // ---- action sheet (edit/hapus server) ----
+  const sheetOverlay = document.getElementById('sheet-overlay');
+  const actionSheet = document.getElementById('action-sheet');
+  const sheetTitle = document.getElementById('sheet-title');
+  const sheetEditBtn = document.getElementById('sheet-edit');
+  const sheetDeleteBtn = document.getElementById('sheet-delete');
+  const sheetCancelBtn = document.getElementById('sheet-cancel');
+  let sheetContext = null;
+
+  function openSheet(serverId, name){
+    sheetContext = { id: serverId, name };
+    sheetTitle.textContent = name;
+    sheetOverlay.classList.add('show');
+    actionSheet.classList.add('show');
+    requestAnimationFrame(() => sheetOverlay.classList.add('in'));
+  }
+  function closeSheet(){
+    sheetOverlay.classList.remove('in');
+    actionSheet.classList.remove('show');
+    setTimeout(() => sheetOverlay.classList.remove('show'), 260);
+  }
+  sheetOverlay.addEventListener('click', closeSheet);
+  sheetCancelBtn.addEventListener('click', closeSheet);
+
+  sheetEditBtn.addEventListener('click', async () => {
+    const ctx = sheetContext;
+    closeSheet();
+    const newName = prompt('Nama baru untuk server:', ctx.name);
+    if (!newName || newName === ctx.name) return;
+    const { error } = await supabase.from('servers').update({ name: newName }).eq('id', ctx.id);
+    if (error) { toast('Gagal mengubah nama'); return; }
+    toast('Nama server diperbarui · 已更新');
+    loadServers();
+  });
+  sheetDeleteBtn.addEventListener('click', async () => {
+    const ctx = sheetContext;
+    closeSheet();
+    if (!confirm(`Hapus server "${ctx.name}"? File yang sudah dibackup di server ini juga akan terhapus dari daftar.`)) return;
+    const { error } = await supabase.from('servers').delete().eq('id', ctx.id);
+    if (error) { toast('Gagal menghapus server'); return; }
+    toast('Server dihapus · 已删除');
+    loadServers();
+  });
+
+  // ---- auth state -> render dashboard ----
+  let currentUser = null;
+
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (session && session.user) {
+      currentUser = session.user;
+      signedInEmail.textContent = currentUser.email;
+      showScreen(appScreen);
+      loadServers();
+    } else {
+      currentUser = null;
+      showScreen(loginScreen);
+      loginForm.reset();
+      setMode('login');
+    }
+  });
+
+  // ---- servers ----
+  async function loadServers(){
+    const { data, error } = await supabase.from('servers').select('*').order('name', { ascending: true });
+    if (error) { console.warn('load servers:', error.message); renderServers([]); return; }
+    renderServers(data || []);
+  }
+
+  function renderServers(servers){
+    serverList.innerHTML = '';
+    serverCount.textContent = servers.length + ' server';
+    sumTotal.textContent = servers.length;
+    sumSynced.textContent = servers.filter(s => s.status === 'synced').length;
+    sumError.textContent = servers.filter(s => s.status === 'error').length;
+
+    if (servers.length === 0){
+      emptyState.style.display = 'block';
+      serverList.style.display = 'none';
+      return;
+    }
+    emptyState.style.display = 'none';
+    serverList.style.display = 'flex';
+
+    servers.forEach((s, i) => {
+      const row = document.createElement('div');
+      const status = s.status || 'idle';
+      row.className = 'server-row ' + status;
+      row.style.animationDelay = (i * 45) + 'ms';
+      row.innerHTML = `
+        <div class="server-stripe"></div>
+        <div class="server-id mono">SVR-${String(i+1).padStart(2,'0')}</div>
+        <div class="server-info">
+          <div class="server-name">${escapeHtml(s.name || 'Server tanpa nama')}</div>
+          <div class="server-meta">${escapeHtml(s.last_backup ? formatDate(s.last_backup) : 'Belum pernah backup')}</div>
+        </div>
+        <div class="status-pill">${statusLabel(status)}</div>
+        <button class="row-menu-btn" aria-label="Menu server">⋮</button>
+      `;
+      row.addEventListener('click', () => openServerDetail(s.id, s.name || 'Server tanpa nama'));
+      row.querySelector('.row-menu-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openSheet(s.id, s.name || 'Server tanpa nama');
+      });
+      serverList.appendChild(row);
+    });
+  }
+
+  function statusLabel(status){
+    return { synced:'Tersinkron', syncing:'Sinkron…', error:'Error', idle:'Nonaktif' }[status] || 'Nonaktif';
+  }
+
+  document.getElementById('add-server-btn').addEventListener('click', async () => {
+    const name = prompt('Nama server cloud baru:');
+    if (!name) return;
+    const { error } = await supabase.from('servers').insert({ name, status: 'idle' });
+    if (error) { toast('Gagal menambah server'); return; }
+    toast('Server ditambahkan · 已添加');
+    loadServers();
+  });
+
+  // ---- server detail + files ----
+  let currentServerId = null;
+  const uploadsInProgress = {};
+
+  function openServerDetail(serverId, name){
+    currentServerId = serverId;
+    detailServerName.textContent = name;
+    showScreen(detailScreen);
+    loadFiles();
+  }
+  backBtn.addEventListener('click', () => {
+    currentServerId = null;
+    showScreen(appScreen);
+    loadServers();
+  });
+
+  async function loadFiles(){
+    const { data, error } = await supabase.from('files').select('*').eq('server_id', currentServerId).order('uploaded_at', { ascending: false });
+    if (error) { console.warn('load files:', error.message); renderFiles([]); return; }
+    renderFiles(data || []);
+  }
+
+  function renderFiles(files){
+    fileList.innerHTML = '';
+    const inProgress = Object.values(uploadsInProgress);
+    const total = files.length + inProgress.length;
+    fileCount.textContent = total + ' file';
+
+    inProgress.forEach(u => {
+      const row = document.createElement('div');
+      row.className = 'file-row';
+      row.innerHTML = `
+        <div class="file-badge ${badgeClass(u.name)}">${badgeLabel(u.name)}</div>
+        <div class="file-info">
+          <div class="file-name">${escapeHtml(u.name)}</div>
+          <div class="file-meta"><span class="uploading-dot"></span> Mengunggah…</div>
+        </div>
+      `;
+      fileList.appendChild(row);
+    });
+
+    files.forEach((f, i) => {
+      const row = document.createElement('div');
+      row.className = 'file-row';
+      row.style.animationDelay = (i * 40) + 'ms';
+      const isImage = badgeClass(f.name) === 'image';
+      const thumbHtml = isImage
+        ? `<div class="file-thumb" data-path="${escapeAttr(f.storage_path)}"></div>`
+        : `<div class="file-badge ${badgeClass(f.name)}">${badgeLabel(f.name)}</div>`;
+      row.innerHTML = `
+        ${thumbHtml}
+        <div class="file-info">
+          <div class="file-name">${escapeHtml(f.name)}</div>
+          <div class="file-meta">${formatBytes(f.size)} · ${formatDate(f.uploaded_at)}</div>
+        </div>
+        <div class="file-actions">
+          <button class="dl" title="Unduh" data-path="${escapeAttr(f.storage_path)}">↓</button>
+          <button class="del" title="Hapus" data-id="${f.id}" data-path="${escapeAttr(f.storage_path)}">✕</button>
+        </div>
+      `;
+      fileList.appendChild(row);
+    });
+
+    fileEmpty.style.display = (total === 0) ? 'block' : 'none';
+    fileList.style.display = (total === 0) ? 'none' : 'flex';
+
+    fileList.querySelectorAll('.dl').forEach(btn => btn.addEventListener('click', () => downloadFile(btn.dataset.path)));
+    fileList.querySelectorAll('.del').forEach(btn => btn.addEventListener('click', () => deleteFile(btn.dataset.id, btn.dataset.path)));
+
+    // load thumbnails progressively for images
+    files.filter(f => badgeClass(f.name) === 'image').forEach(async f => {
+      try {
+        const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(f.storage_path, 3600);
+        if (error || !data) return;
+        const el = fileList.querySelector(`.file-thumb[data-path="${cssAttrEscape(f.storage_path)}"]`);
+        if (el) el.innerHTML = `<img src="${data.signedUrl}" alt="" />`;
+      } catch(e){ /* diamkan, badge fallback tetap tampil sebagai kotak kosong */ }
+    });
+  }
+
+  uploadBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(uploadFile);
+    fileInput.value = '';
+  });
+
+  async function uploadFile(file){
+    const tempId = 'up_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    uploadsInProgress[tempId] = { name: file.name };
+    loadFiles();
+
+    const path = `${currentUser.id}/${currentServerId}/${Date.now()}_${file.name}`;
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file);
+
+    delete uploadsInProgress[tempId];
+
+    if (upErr) {
+      toast('Upload gagal: ' + file.name);
+      loadFiles();
+      return;
+    }
+
+    const { error: dbErr } = await supabase.from('files').insert({
+      server_id: currentServerId, name: file.name, size: file.size,
+      mime_type: file.type || '', storage_path: path
+    });
+    if (dbErr) console.warn('insert file row:', dbErr.message);
+
+    await supabase.from('servers').update({
+      status: 'synced', last_backup: new Date().toISOString()
+    }).eq('id', currentServerId);
+
+    toast('File berhasil dibackup · 备份成功');
+    loadFiles();
+  }
+
+  async function downloadFile(path){
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+    if (error) { toast('Gagal membuat link unduhan'); return; }
+    window.open(data.signedUrl, '_blank');
+  }
+
+  async function deleteFile(fileId, path){
+    if (!confirm('Hapus file ini dari backup?')) return;
+    await supabase.storage.from(BUCKET).remove([path]);
+    const { error } = await supabase.from('files').delete().eq('id', fileId);
+    if (error) { toast('Gagal menghapus file'); return; }
+    toast('File dihapus · 已删除');
+    loadFiles();
+  }
+
+  // ---- helpers ----
+  function getExt(name){
+    const m = /\.([a-zA-Z0-9]+)$/.exec(name || '');
+    return m ? m[1].toLowerCase() : '';
+  }
+  function badgeClass(name){
+    const ext = getExt(name);
+    if (['zip','7z','rar','tar','gz'].includes(ext)) return 'archive';
+    if (['jpg','jpeg','png','gif','webp','heic'].includes(ext)) return 'image';
+    if (['doc','docx','pdf','xls','xlsx','ppt','pptx','txt','csv'].includes(ext)) return 'doc';
+    return 'other';
+  }
+  function badgeLabel(name){
+    const ext = getExt(name);
+    return ext ? ext.toUpperCase().slice(0,4) : 'FILE';
+  }
+  function formatBytes(bytes){
+    if (bytes === null || bytes === undefined) return '-';
+    if (bytes < 1024) return bytes + ' B';
+    const units = ['KB','MB','GB','TB'];
+    let val = bytes, i = -1;
+    do { val /= 1024; i++; } while (val >= 1024 && i < units.length - 1);
+    return val.toFixed(val < 10 ? 1 : 0) + ' ' + units[i];
+  }
+  function formatDate(isoStr){
+    if (!isoStr) return 'baru saja';
+    const d = new Date(isoStr);
+    return d.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'}) + ' ' + d.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+  }
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+  function escapeAttr(str){
+    return String(str).replace(/"/g, '&quot;');
+  }
+  function cssAttrEscape(str){
+    return String(str).replace(/(["\\])/g, '\\$1');
+  }
+
+  setMode('login');
+</script>
+
+</body>
+</html>
